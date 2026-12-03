@@ -22,7 +22,7 @@ spin = { version = "0.11", default-features = false, features = ["rwlock", "mute
 
 
 [dev-dependencies]
-rand = "0.8"
+rand = "0.8.6"
 clap = { version = "4.4", features = ["derive"] }
 crossterm = "0.29"
 

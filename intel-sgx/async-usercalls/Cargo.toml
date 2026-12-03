@@ -26,7 +26,7 @@ crossbeam-channel = "0.5" # MIT/Apache-2.0
 fnv = "1.0"               # MIT/Apache-2.0
 
 [dev-dependencies]
-rand = "0.8"
+rand = "0.8.6"
 
 [build-dependencies]
 rustc_version = "0.4.1"   # MIT/Apache-2.0

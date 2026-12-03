@@ -3,7 +3,7 @@ use nix::fcntl::{open, OFlag};
 use nix::sys::stat::Mode;
 use nix::unistd::close;
 use nix::Error;
-use rand::{self, Rng};
+use rand::{self, RngExt};
 use std::borrow::{Borrow, Cow};
 use std::os::fd::{AsRawFd, OwnedFd};
 use std::path::PathBuf;
@@ -150,7 +150,7 @@ const CID_START: u32 = 1024;
 // tries to allocate a cid number. If allocation succeeds
 // we simply re-use it along with the file descriptor.
 fn get_available_guest_cid_with_fd() -> Result<VsockConfig, RunnerError> {
-    let random_start = rand::thread_rng().gen_range(CID_START, u32::MAX);
+    let random_start = rand::rng().random_range(CID_START..u32::MAX);
     for cid in (random_start..u32::MAX).chain(CID_START..random_start) {
         // set_guest_cid expects u64 due to underlying ioctl call.
         let cid = cid as u64;
