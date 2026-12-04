@@ -94,7 +94,7 @@ impl From<vsock::Error> for Error {
             vsock::Error::ZeroDurationTimeout => {
                 Error::InvalidInput
             }
-            vsock::Error::WriteZero => {
+            vsock::Error::WriteAllEof => {
                 Error::IoError(IoError::WriteZero)
             }
             vsock::Error::UnexpectedEof => {

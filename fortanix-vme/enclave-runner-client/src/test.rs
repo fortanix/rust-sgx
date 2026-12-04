@@ -142,7 +142,7 @@ mod tests {
             (vsock::Error::SystemError(13), Error::SystemError(13)),
             (vsock::Error::WrongAddressType, Error::InvalidInput),
             (vsock::Error::ZeroDurationTimeout, Error::InvalidInput),
-            (vsock::Error::WriteZero, Error::IoError(ErrorKind::WriteZero)),
+            (vsock::Error::WriteAllEof, Error::IoError(ErrorKind::WriteZero)),
             (vsock::Error::UnexpectedEof, Error::IoError(ErrorKind::UnexpectedEof)),
         ];
         for (from, expected) in cases {
