@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 crossbeam = "0.8.4"
-rand = "0.8.4"
+rand = "0.8.6"
 num_cpus = "1.14.0"
 sha2 = "0.10"
 
