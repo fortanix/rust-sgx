@@ -698,12 +698,26 @@ mod tests {
     const OUTPUT_TEST_DIR: &str = "./tests/data/";
     const TIME_RETRY_TIMEOUT: Duration = Duration::from_secs(180);
 
+    fn pcs_api_key() -> Option<String> {
+        let api_key_option = std::env::var("PCS_API_KEY").ok();
+        if let Some(api_key) = api_key_option.as_ref() {
+            assert!(!api_key.is_empty(), "Empty string in PCS_API_KEY");
+        }
+        api_key_option
+    }
+
+    fn intel_client_builder() -> IntelProvisioningClientBuilder {
+        let mut intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
+            .set_retry_timeout(TIME_RETRY_TIMEOUT);
+        if let Some(pcs_api_key) = pcs_api_key() {
+            intel_builder.set_api_key(pcs_api_key);
+        }
+        intel_builder
+    }
+
     #[test]
     pub fn pcks() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
 
         for pckid in PckID::parse_file(&PathBuf::from(PCKID_TEST_FILE).as_path())
             .unwrap()
@@ -728,10 +742,7 @@ mod tests {
 
     #[test]
     pub fn pcks_cached() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
 
         for pckid in PckID::parse_file(&PathBuf::from(PCKID_TEST_FILE).as_path())
             .unwrap()
@@ -777,10 +788,7 @@ mod tests {
 
     #[test]
     pub fn pck() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         for pckid in PckID::parse_file(&PathBuf::from(PCKID_TEST_FILE).as_path())
             .unwrap()
             .iter()
@@ -805,10 +813,7 @@ mod tests {
     pub fn pck_cached() {
         let root_ca = include_bytes!("../../tests/data/root_SGX_CA_der.cert");
         let root_cas = [&root_ca[..]];
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         let crl_processor = client
             .pckcrl(DcapArtifactIssuer::PCKProcessorCA)
             .unwrap()
@@ -899,10 +904,7 @@ mod tests {
 
     #[test]
     pub fn tcb_info() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         for pckid in PckID::parse_file(&PathBuf::from(PCKID_TEST_FILE).as_path())
             .unwrap()
             .iter()
@@ -923,9 +925,7 @@ mod tests {
 
     #[test]
     pub fn tcb_info_tdx() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         let root_ca = include_bytes!("../../tests/data/root_SGX_CA_der.cert");
         let root_cas = [&root_ca[..]];
 
@@ -958,9 +958,7 @@ mod tests {
 
     #[test]
     pub fn tcb_info_with_evaluation_data_number() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         for pckid in PckID::parse_file(&PathBuf::from(PCKID_TEST_FILE).as_path())
             .unwrap()
             .iter()
@@ -997,10 +995,7 @@ mod tests {
 
     #[test]
     pub fn tcb_info_cached() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         for pckid in PckID::parse_file(&PathBuf::from(PCKID_TEST_FILE).as_path())
             .unwrap()
             .iter()
@@ -1047,10 +1042,7 @@ mod tests {
             DcapArtifactIssuer::PCKProcessorCA,
             DcapArtifactIssuer::PCKPlatformCA,
         ] {
-            let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-                .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-            let client = intel_builder.build(reqwest_client());
+            let client = intel_client_builder().build(reqwest_client());
             assert!(client
                 .pckcrl(ca)
                 .and_then(|crl| {
@@ -1068,10 +1060,7 @@ mod tests {
             DcapArtifactIssuer::PCKProcessorCA,
             DcapArtifactIssuer::PCKPlatformCA,
         ] {
-            let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-                .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-            let client = intel_builder.build(reqwest_client());
+            let client = intel_client_builder().build(reqwest_client());
             let pckcrl = client.pckcrl(ca).unwrap();
 
             // The cache should be populated after initial service call
@@ -1103,10 +1092,7 @@ mod tests {
 
     #[test]
     pub fn qe_identity() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         let qe_id = client.qe_identity(None).unwrap();
         assert!(qe_id
             .write_to_file(OUTPUT_TEST_DIR, WriteOptionsBuilder::new().build())
@@ -1115,10 +1101,7 @@ mod tests {
 
     #[test]
     pub fn qe_identity_cached() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         let qe_id = client.qe_identity(None).unwrap();
 
         // The cache should be populated after initial service call
@@ -1149,9 +1132,7 @@ mod tests {
 
     #[test]
     pub fn gone_artifacts() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         let fmspc = Fmspc::try_from("90806f000000").unwrap();
         assert_matches!(
             client.qe_identity(Some(15)),
@@ -1169,9 +1150,7 @@ mod tests {
     {
         let root_ca = include_bytes!("../../tests/data/root_SGX_CA_der.cert");
         let root_cas = [&root_ca[..]];
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         let eval_numbers = T::get_tcb_evaluation_data_numbers(&client).unwrap();
 
         let eval_numbers2 = serde_json::ser::to_vec(&eval_numbers)
@@ -1220,10 +1199,7 @@ mod tests {
 
     #[test]
     pub fn root_ca_crl() {
-        let intel_builder = IntelProvisioningClientBuilder::new(PcsVersion::V4)
-            .set_retry_timeout(TIME_RETRY_TIMEOUT);
-
-        let client = intel_builder.build(reqwest_client());
+        let client = intel_client_builder().build(reqwest_client());
         let root_ca_crl = client.root_ca_crl().unwrap();
 
         let root_ca = include_bytes!("../../../pcs/tests/data/root_SGX_CA_der.cert");
