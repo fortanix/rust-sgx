@@ -2,6 +2,8 @@
 //! the vsock stream. No sockets needed.
 
 mod tests {
+    extern crate std;
+    use std::io::{self, Cursor};
     use alloc::string::ToString;
     use alloc::vec::Vec;
 
@@ -10,37 +12,13 @@ mod tests {
     use crate::client::{receive_response, send_request, Transport};
     use crate::{ConnectionInfo, Error};
 
-    /// In-memory stand-in for the vsock stream: records what the client writes
-    /// and serves `input` as the runner's replies.
-    #[derive(Default)]
-    struct Mock {
-        written: Vec<u8>,
-        input: Vec<u8>,
-        pos: usize,
-    }
-
-    impl Mock {
-        fn replying(input: Vec<u8>) -> Self {
-            Mock { input, ..Default::default() }
-        }
-    }
-
-    impl Transport for Mock {
+    /// The cursor's buffer and position stand in for the vsock stream.
+    impl Transport for Cursor<Vec<u8>> {
         fn write_all(&mut self, buf: &[u8]) -> Result<(), Error> {
-            self.written.extend_from_slice(buf);
-            Ok(())
+            io::Write::write_all(self, buf).map_err(|_| Error::IoError(ErrorKind::WriteZero))
         }
-
         fn read_exact(&mut self, buf: &mut [u8]) -> Result<(), Error> {
-            let end = self.pos + buf.len();
-            // Same error the real stream gives when the runner hangs up.
-            let src = self
-                .input
-                .get(self.pos..end)
-                .ok_or(Error::IoError(ErrorKind::UnexpectedEof))?;
-            buf.copy_from_slice(src);
-            self.pos = end;
-            Ok(())
+            io::Read::read_exact(self, buf).map_err(|_| Error::IoError(ErrorKind::UnexpectedEof))
         }
     }
 
@@ -57,7 +35,7 @@ mod tests {
     }
 
     fn receive(input: Vec<u8>) -> Result<Response, Error> {
-        receive_response(&mut Mock::replying(input))
+        receive_response(&mut Cursor::new(input))
     }
 
     // send_request
@@ -65,11 +43,9 @@ mod tests {
     #[test]
     fn send_writes_length_then_cbor() {
         let req = Request::Bind { addr: "0.0.0.0:8080".to_string(), enclave_port: 1234 };
-        let mut mock = Mock::default();
-
-        send_request(&mut mock, &req).unwrap();
-
-        assert_eq!(mock.written, frame(&serde_cbor::ser::to_vec(&req).unwrap()));
+        let mut stream = Cursor::new(Vec::new());
+        send_request(&mut stream, &req).unwrap();
+        assert_eq!(stream.into_inner(), frame(&serde_cbor::ser::to_vec(&req).unwrap()));
     }
 
     // receive_response: replies
@@ -84,10 +60,9 @@ mod tests {
     fn receive_reads_exactly_one_frame() {
         let mut input = runner_reply(&Response::Closed);
         input.extend(runner_reply(&Response::Bound { local: localhost(80) }));
-        let mut mock = Mock::replying(input);
-
-        assert_eq!(receive_response(&mut mock), Ok(Response::Closed));
-        assert_eq!(receive_response(&mut mock), Ok(Response::Bound { local: localhost(80) }));
+        let mut stream = Cursor::new(input);
+        assert_eq!(receive_response(&mut stream), Ok(Response::Closed));
+        assert_eq!(receive_response(&mut stream), Ok(Response::Bound { local: localhost(80) }));
     }
 
     // receive_response: runner errors
