@@ -1,5 +1,3 @@
-// std types are just re-exports of alloc/core types. Conditional compilation is not necessary here,
-// and it allows clean compilation even with no features enabled.
 use {
     alloc::string::String,
     alloc::vec::Vec,
