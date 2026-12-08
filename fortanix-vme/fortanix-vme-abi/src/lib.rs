@@ -25,6 +25,11 @@ use std::io;
 
 pub const SERVER_PORT: u32 = 10000;
 
+// Note: changes to the ABI requires re-generation of `serde_impls.rs` using the `fortanix-vme-abi-codegen` crate.
+//       CI will check if `serde_impls.rs` is up to date, so any mismatches will be detected automatically.
+//       From the `fortanix-vme-abi-codegen` folder, run:
+//       `cargo run -- ../fortanix-vme-abi/src/lib.rs ../fortanix-vme-abi/src/serde_impls.rs`
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Request {
     Connect {
@@ -51,7 +56,7 @@ pub enum Request {
     Exit {
         code: i32,
     },
-    Init,
+    Init {},
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

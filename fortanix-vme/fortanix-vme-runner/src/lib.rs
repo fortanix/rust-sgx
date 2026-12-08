@@ -756,7 +756,7 @@ impl ServerState {
             error!("read_request error: {:?}", e);
             Err(e)
         })? {
-            Request::Init => self.handle_request_init(conn).await.or_else(|e| {
+            Request::Init {} => self.handle_request_init(conn).await.or_else(|e| {
                 error!("init error: {:?}", e);
                 Err(e)
             }),

@@ -136,3 +136,7 @@ jobs:
 
       - name: snmalloc correctness test
         run: cd ./examples/mem-correctness-test && cargo run
+
+      # TODO: this needs to be enabled after serde_impls.rs is updated with the generator's code for the first time.
+      # - name: Ensure fortanix-vme-abi's serde_impls.rs is up to date
+      #   run: cd ./fortanix-vme/fortanix-vme-abi-codegen && cargo run -- --check ../fortanix-vme-abi/src/lib.rs ../fortanix-vme-abi/src/serde_impls.rs
