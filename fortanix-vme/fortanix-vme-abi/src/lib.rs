@@ -51,7 +51,7 @@ pub enum Request {
     Exit {
         code: i32,
     },
-    Init,
+    Init {},
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -299,4 +299,9 @@ impl From<io::Error> for Error {
 mod test;
 
 #[cfg(feature="serde")]
-mod serde_impls;
+/// The serde implementations for fortanix-vme-abi are generated at build time
+/// using the fortanix-vme-abi-codegen crate. See its README file for more
+/// information.
+mod serde_impls {
+    include!(concat!(env!("OUT_DIR"), "/generated.rs"));
+}

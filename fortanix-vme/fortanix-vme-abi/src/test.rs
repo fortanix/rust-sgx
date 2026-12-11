@@ -374,7 +374,7 @@ fn test_request_encoding() {
             ]),
         ),
         (
-            Request::Init,
+            Request::Init {},
             Vec::from([
                 0xa1, 0x64, 0x49, 0x6e, 0x69, 0x74, 0xa0,
             ]),

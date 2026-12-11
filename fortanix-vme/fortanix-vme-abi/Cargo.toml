@@ -15,6 +15,9 @@ thiserror = { version = "2.0", optional = true }
 [dev-dependencies]
 serde_cbor = { version = "0.11" }
 
+[build-dependencies]
+fortanix-vme-abi-codegen = { path = "../fortanix-vme-abi-codegen" }
+
 [features]
 std = ["serde/std", "thiserror"]
 default = ["std"]

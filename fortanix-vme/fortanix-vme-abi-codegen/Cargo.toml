@@ -1,0 +1,14 @@
+[package]
+name = "fortanix-vme-abi-codegen"
+version = "0.1.0"
+edition = "2024"
+authors = ["Fortanix, Inc."]
+license = "MPL-2.0"
+description = "Generates the serde impls of fortanix-vme-abi, which can't use serde_derive because it is built into std"
+publish = false
+
+[dependencies]
+prettyplease = "0.2"
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }

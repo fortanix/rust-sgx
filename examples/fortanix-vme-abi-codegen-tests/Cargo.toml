@@ -1,0 +1,20 @@
+[package]
+name = "fortanix-vme-abi-codegen-tests"
+version = "0.1.0"
+edition = "2024"
+authors = ["Fortanix, Inc."]
+license = "MPL-2.0"
+description = "Tests for fortanix-vme-abi-codegen crate."
+publish = false
+
+[dependencies]
+
+[build-dependencies]
+fortanix-vme-abi-codegen = { path = "../../fortanix-vme/fortanix-vme-abi-codegen" }
+
+[dev-dependencies]
+fortanix-vme-abi-codegen = { path = "../../fortanix-vme/fortanix-vme-abi-codegen" }
+postcard = { version = "1", features = ["alloc"] }
+serde = { version = "1", features = ["derive"] }
+serde_cbor = "0.11"
+serde_json = "1"
