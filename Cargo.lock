@@ -1844,6 +1844,7 @@ dependencies = [
 name = "fortanix-vme-abi"
 version = "0.1.0"
 dependencies = [
+ "fortanix-vme-abi-codegen",
  "rustc-std-workspace-alloc",
  "rustc-std-workspace-core",
  "serde",
