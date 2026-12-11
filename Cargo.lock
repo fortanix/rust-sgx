@@ -1856,14 +1856,21 @@ dependencies = [
 name = "fortanix-vme-abi-codegen"
 version = "0.1.0"
 dependencies = [
- "postcard",
  "prettyplease",
  "proc-macro2 1.0.95",
  "quote 1.0.41",
+ "syn 2.0.115",
+]
+
+[[package]]
+name = "fortanix-vme-abi-codegen-tests"
+version = "0.1.0"
+dependencies = [
+ "fortanix-vme-abi-codegen",
+ "postcard",
  "serde",
  "serde_cbor",
  "serde_json",
- "syn 2.0.115",
 ]
 
 [[package]]

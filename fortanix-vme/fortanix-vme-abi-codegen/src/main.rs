@@ -1,20 +1,34 @@
-//! Usage: fortanix-vme-abi-codegen [--check] <input.rs> <output.rs>
+//! Usage: fortanix-vme-abi-codegen [--check] [--marked-only] <input.rs> <output.rs>
 //!
-//! Writes the serde impls for the enums in <input.rs> to <output.rs>.
-//! With --check, writes nothing and fails if <output.rs> is not up to date.
+//! Writes the serde impls for the enums and structs in <input.rs> to <output.rs>.
+//!   --check        write nothing; fail if <output.rs> is not up to date
+//!   --marked-only  only items marked `#[cfg_attr(any(), codegen)]` get impls
 
 use std::{env, fs, process::ExitCode};
 
+use fortanix_vme_abi_codegen::{generate, Options};
+
+const USAGE: &str = "usage: fortanix-vme-abi-codegen [--check] [--marked-only] <input.rs> <output.rs>";
+
 fn main() -> ExitCode {
-    let mut args: Vec<String> = env::args().skip(1).collect();
-    let check = args.first().map(String::as_str) == Some("--check");
-    if check {
-        args.remove(0);
+    let mut check = false;
+    let mut options = Options::default();
+    let mut paths = Vec::new();
+    for arg in env::args().skip(1) {
+        match arg.as_str() {
+            "--check" => check = true,
+            "--marked-only" => options.marked_only = true,
+            flag if flag.starts_with("--") => {
+                eprintln!("unknown option {flag}\n{USAGE}");
+                return ExitCode::from(2);
+            }
+            _ => paths.push(arg),
+        }
     }
-    let [input, output] = match <[String; 2]>::try_from(args) {
+    let [input, output] = match <[String; 2]>::try_from(paths) {
         Ok(paths) => paths,
         Err(_) => {
-            eprintln!("usage: fortanix-vme-abi-codegen [--check] <input.rs> <output.rs>");
+            eprintln!("{USAGE}");
             return ExitCode::from(2);
         }
     };
@@ -26,7 +40,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let generated = match fortanix_vme_abi_codegen::generate(&source) {
+    let generated = match generate(&source, &options) {
         Ok(code) => code,
         Err(e) => {
             eprintln!("{input}: {e}");
@@ -36,11 +50,12 @@ fn main() -> ExitCode {
 
     if check {
         if fs::read_to_string(&output).ok().as_deref() == Some(generated.as_str()) {
-            println!("Generated code matches {output}.");
             return ExitCode::SUCCESS;
         }
+        let flags = if options.marked_only { "--marked-only " } else { "" };
         eprintln!(
-            "{output} is out of date. Regenerate with:\n    cargo run -p fortanix-vme-abi-codegen -- {input} {output}"
+            "{output} is out of date. Regenerate with:\n    \
+             cargo run -p fortanix-vme-abi-codegen -- {flags}{input} {output}"
         );
         return ExitCode::FAILURE;
     }

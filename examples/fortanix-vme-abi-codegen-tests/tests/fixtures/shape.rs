@@ -1,4 +1,4 @@
-// Test input for the generator. `tests/fixtures/shape_serde.rs` is generated from it.
+// Test input for the generator. `build.rs` generates its impls (`shape_serde.rs`, in `OUT_DIR`).
 // If you change this enum, also change the derived copy in `tests/roundtrip.rs`.
 
 #[derive(Debug, PartialEq)]

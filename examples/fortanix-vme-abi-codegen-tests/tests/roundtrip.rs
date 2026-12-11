@@ -1,13 +1,16 @@
-//! Checks the generator against serde_derive.
+//! Checks the generator against serde_derive. Types inside nested modules are
+//! tested in `tests/nested.rs`, because that fixture needs to be a crate root.
+//!
+//! The `*_serde.rs` files are generated from `tests/fixtures/` by `build.rs`.
 
-use std::{fs, path::Path};
+use fortanix_vme_abi_codegen::{generate, Options};
 
 /// The enum with the generated impls.
 mod generated {
     include!("fixtures/shape.rs");
 
     mod serde_impls {
-        include!("fixtures/shape_serde.rs");
+        include!(concat!(env!("OUT_DIR"), "/shape_serde.rs"));
     }
 }
 
@@ -22,12 +25,23 @@ mod derived {
     }
 }
 
-/// An enum next to user types named like the generator's internals.
+/// Types next to user types named like the generator's internals.
 mod clash {
     include!("fixtures/clash.rs");
 
     mod serde_impls {
-        include!("fixtures/clash_serde.rs");
+        include!(concat!(env!("OUT_DIR"), "/clash_serde.rs"));
+    }
+}
+
+/// Generated with `--marked-only`. The unmarked types are only there to fail the
+/// build if the generator touched them, so nothing constructs them.
+#[allow(dead_code)]
+mod marked {
+    include!("fixtures/marked.rs");
+
+    mod serde_impls {
+        include!(concat!(env!("OUT_DIR"), "/marked_serde.rs"));
     }
 }
 
@@ -42,23 +56,6 @@ fn cases() -> Vec<(G, D)> {
         (G::Label { text: "hi".into(), color: Some(2) }, D::Label { text: "hi".into(), color: Some(2) }),
         (G::Label { text: "hi".into(), color: None }, D::Label { text: "hi".into(), color: None }),
     ]
-}
-
-/// The checked-in output must match what the generator produces now.
-/// The same check, run on fortanix-vme-abi's lib.rs, is what keeps serde_impls.rs in sync.
-#[test]
-fn fixtures_are_up_to_date() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-    for name in ["shape", "clash"] {
-        let source = fs::read_to_string(dir.join(format!("{name}.rs"))).unwrap();
-        let expected = fortanix_vme_abi_codegen::generate(&source).unwrap();
-        let current = fs::read_to_string(dir.join(format!("{name}_serde.rs"))).unwrap();
-        assert!(
-            current == expected,
-            "tests/fixtures/{name}_serde.rs is out of date. From the crate folder, run:\n    \
-             cargo run -- tests/fixtures/{name}.rs tests/fixtures/{name}_serde.rs"
-        );
-    }
 }
 
 /// Same bytes as derive in formats that identify variants and fields by name
@@ -91,8 +88,8 @@ fn roundtrip() {
     }
 }
 
-/// Inputs that only differ between derive and a naive implementation:
-/// both must accept or reject them alike, with the same result.
+/// Inputs where a naive implementation would differ from derive: both must
+/// accept or reject them alike, with the same result.
 #[test]
 fn reads_like_derive() {
     let inputs = [
@@ -131,17 +128,64 @@ fn no_name_clashes() {
         let post = postcard::to_allocvec(&v).unwrap();
         assert_eq!(postcard::from_bytes::<Value>(&post).unwrap(), v);
     }
+    // Unit structs named like prelude items.
+    assert_eq!(serde_json::from_str::<clash::Ok>(&serde_json::to_string(&clash::Ok).unwrap()).unwrap(), clash::Ok);
+    assert_eq!(
+        serde_json::from_str::<clash::None>(&serde_json::to_string(&clash::None).unwrap()).unwrap(),
+        clash::None
+    );
+}
+
+/// Marked items work. Unmarked ones are checked at compile time: they derive
+/// `Serialize`, so generated impls for them would conflict.
+#[test]
+fn marked_only() {
+    let m = marked::Marked { x: 1 };
+    assert_eq!(serde_json::from_str::<marked::Marked>(&serde_json::to_string(&m).unwrap()).unwrap(), m);
+    for v in [marked::messages::Inside::A, marked::messages::Inside::B(2)] {
+        assert_eq!(serde_json::from_str::<marked::messages::Inside>(&serde_json::to_string(&v).unwrap()).unwrap(), v);
+    }
 }
 
 #[test]
-fn rejects_unsupported_enums() {
+fn rejects_unsupported_input() {
     for source in [
         "enum A<T> { X(T) }",
+        "struct A<T>(T);",
         "enum A { X = 1 }",
         "enum A { X(u8, u8) }",
+        "struct A(u8, u8);",
+        "struct A();",
         "enum A { #[cfg(unix)] X }",
+        "struct A { #[cfg(unix)] x: u8 }",
         "enum A {}",
+        // Private type inside a module: the generated module can't name it.
+        "mod m { struct S; }",
+        // Malformed markers.
+        "#[cfg_attr(feature = \"x\", codegen)] struct A;",
+        "#[cfg_attr(any(), codegen(foo))] struct A;",
+        "#[cfg_attr(any(), codegen, codegen(skip))] struct A;",
     ] {
-        assert!(fortanix_vme_abi_codegen::generate(source).is_err(), "accepted: {source}");
+        assert!(generate(source, &Options::default()).is_err(), "accepted: {source}");
     }
+}
+
+#[test]
+fn accepts_what_it_should() {
+    for source in [
+        // Skipped, so not looked at.
+        "#[cfg_attr(any(), codegen(skip))] struct A<T>(T);",
+        "mod m { #[cfg_attr(any(), codegen(skip))] struct S; }",
+        "#[cfg_attr(any(), codegen(skip))] mod m { struct S<T>(T); }",
+        // Out-of-line modules are in other files: not read.
+        "mod m; struct A;",
+        // Other crates' cfg_attr: not ours.
+        "#[cfg_attr(feature = \"std\", derive(Debug))] enum A { #[cfg_attr(feature = \"std\", doc = \"x\")] X }",
+        // Nothing to generate.
+        "pub type R<T> = Result<T, ()>; pub const X: u8 = 0;",
+    ] {
+        generate(source, &Options::default()).unwrap_or_else(|e| panic!("rejected: {source}: {e}"));
+    }
+    // With --marked-only, unmarked items are not looked at.
+    generate("struct A<T>(T);", &Options { marked_only: true }).unwrap();
 }
