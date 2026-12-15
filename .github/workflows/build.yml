@@ -136,3 +136,15 @@ jobs:
 
       - name: snmalloc correctness test
         run: cd ./examples/mem-correctness-test && cargo run
+
+      - name: Cargo test -p enclave-runner-client --no-default-features --features alloc
+        run: cargo test --verbose --locked -p enclave-runner-client --no-default-features --features alloc
+
+      - name: Load vsock_loopback kernel module
+        run: sudo modprobe vsock_loopback
+
+      - name: Cargo test -p enclave-runner-client --test loopback (vsock loopback)
+        run: cargo test --verbose --locked -p enclave-runner-client --test loopback -- --ignored
+
+      - name: Cargo test -p enclave-runner-client --no-default-features --features alloc --test loopback (vsock loopback)
+        run: cargo test --verbose --locked -p enclave-runner-client --no-default-features --features alloc --test loopback -- --ignored
